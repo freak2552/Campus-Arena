@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LogOut } from "lucide-react";
 
 type User = {
   id: number;
@@ -21,6 +22,7 @@ export default function TeacherHeader({
 }: TeacherHeaderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -46,6 +48,18 @@ export default function TeacherHeader({
 
     loadUser();
   }, []);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      window.location.href = "/auth/login";
+    }
+  }
 
   return (
     <header className="fixed top-0 left-0 z-50 h-16 w-full border-b border-blue-950/20 bg-blue-950 text-white shadow-md">
@@ -100,6 +114,17 @@ export default function TeacherHeader({
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            aria-label="Log out"
+            title="Log out"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-blue-100 transition-colors hover:bg-blue-900 hover:text-white disabled:opacity-60"
+          >
+            <LogOut size={20} />
+          </button>
 
         </div>
       </div>

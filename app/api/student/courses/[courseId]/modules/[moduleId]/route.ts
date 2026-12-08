@@ -57,6 +57,23 @@ export async function GET(
                 url: true,
               },
             },
+            // Questions only: isCorrect is never selected, so answers stay on the server
+            knowledgeCheck: {
+              select: {
+                questions: {
+                  orderBy: { position: "asc" },
+                  select: {
+                    id: true,
+                    question: true,
+                    position: true,
+                    options: {
+                      orderBy: { position: "asc" },
+                      select: { id: true, text: true, position: true },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -101,7 +118,10 @@ export async function GET(
         nextModuleId:
           index < allModules.length - 1 ? allModules[index + 1].id : null,
         course: courseModule.course,
-        topics: courseModule.topics,
+        topics: courseModule.topics.map(({ knowledgeCheck, ...topic }) => ({
+          ...topic,
+          knowledgeCheckQuestions: knowledgeCheck?.questions ?? [],
+        })),
         completedTopicIds: completedTopics.map((item) => item.topicId),
       },
     });

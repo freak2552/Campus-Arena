@@ -5,6 +5,7 @@ import {
   Building2,
   ChevronDown,
   GraduationCap,
+  LogOut,
   Menu,
   Moon,
   Sun,
@@ -125,6 +126,19 @@ export default function AdminHeader({
 
   const adminName =
     data?.admin.fullName || "Admin";
+
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      window.location.href = "/auth/login";
+    }
+  }
 
   const initials =
     getInitials(adminName);
@@ -312,6 +326,21 @@ export default function AdminHeader({
               className="text-slate-500 dark:text-slate-400"
             />
 
+          </button>
+
+
+          {/* ================================= */}
+          {/* LOGOUT                            */}
+          {/* ================================= */}
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut size={20} />
           </button>
 
         </div>

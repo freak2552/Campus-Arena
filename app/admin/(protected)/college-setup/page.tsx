@@ -34,6 +34,12 @@ type Department = {
     programmes: Programme[];
 };
 
+type EditTarget = {
+    kind: "department" | "programme";
+    id: number;
+    name: string;
+};
+
 export default function CollegeSetupPage() {
     const [departments, setDepartments] = useState<Department[]>([]);
     const [loading, setLoading] = useState(true);
@@ -56,6 +62,14 @@ export default function CollegeSetupPage() {
 
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState("");
+
+    const [menuDepartmentId, setMenuDepartmentId] =
+        useState<number | null>(null);
+    const [editTarget, setEditTarget] =
+        useState<EditTarget | null>(null);
+    const [deleteTarget, setDeleteTarget] =
+        useState<EditTarget | null>(null);
+    const [modalError, setModalError] = useState("");
 
     /*
      * --------------------------------
@@ -308,6 +322,101 @@ export default function CollegeSetupPage() {
      * --------------------------------
      */
 
+    function openEdit(kind: EditTarget["kind"], id: number, name: string) {
+        setMenuDepartmentId(null);
+        setModalError("");
+        setEditTarget({ kind, id, name });
+    }
+
+    function openDelete(kind: EditTarget["kind"], id: number, name: string) {
+        setMenuDepartmentId(null);
+        setModalError("");
+        setDeleteTarget({ kind, id, name });
+    }
+
+    function endpointFor(kind: EditTarget["kind"], id: number) {
+        return kind === "department"
+            ? `/api/admin/college-setup/departments/${id}`
+            : `/api/admin/college-setup/programmes/${id}`;
+    }
+
+    async function handleSaveEdit() {
+        if (!editTarget) return;
+
+        const name = editTarget.name.trim();
+        if (!name) {
+            setModalError("Name is required.");
+            return;
+        }
+
+        setSaving(true);
+        setModalError("");
+
+        try {
+            const response = await fetch(
+                endpointFor(editTarget.kind, editTarget.id),
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name }),
+                }
+            );
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok || !data?.success) {
+                throw new Error(data?.message || "Could not save your changes.");
+            }
+
+            setEditTarget(null);
+            await loadDepartments();
+        } catch (error) {
+            setModalError(
+                error instanceof Error ? error.message : "Could not save your changes."
+            );
+        } finally {
+            setSaving(false);
+        }
+    }
+
+    async function handleConfirmDelete() {
+        if (!deleteTarget) return;
+
+        setSaving(true);
+        setModalError("");
+
+        try {
+            const response = await fetch(
+                endpointFor(deleteTarget.kind, deleteTarget.id),
+                {
+                    method: "DELETE",
+                    credentials: "include",
+                }
+            );
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok || !data?.success) {
+                throw new Error(data?.message || "Could not delete this.");
+            }
+
+            if (
+                deleteTarget.kind === "department" &&
+                expandedDepartment === deleteTarget.id
+            ) {
+                setExpandedDepartment(null);
+            }
+
+            setDeleteTarget(null);
+            await loadDepartments();
+        } catch (error) {
+            setModalError(
+                error instanceof Error ? error.message : "Could not delete this."
+            );
+        } finally {
+            setSaving(false);
+        }
+    }
+
     function toggleDepartment(id: number) {
         setExpandedDepartment((current) =>
             current === id ? null : id
@@ -541,13 +650,55 @@ export default function CollegeSetupPage() {
                                                     Add Programme
                                                 </button>
 
-                                                <button
-                                                    type="button"
-                                                    className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                                                    aria-label="Department options"
-                                                >
-                                                    <EllipsisVertical size={20} />
-                                                </button>
+                                                <div className="relative">
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setMenuDepartmentId((current) =>
+                                                                current === department.id ? null : department.id
+                                                            )
+                                                        }
+                                                        className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                        aria-label="Department options"
+                                                        aria-haspopup="menu"
+                                                        aria-expanded={menuDepartmentId === department.id}
+                                                    >
+                                                        <EllipsisVertical size={20} />
+                                                    </button>
+
+                                                    {menuDepartmentId === department.id && (
+                                                        <div
+                                                            role="menu"
+                                                            className="absolute right-0 top-12 z-20 w-44 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                role="menuitem"
+                                                                onClick={() =>
+                                                                    openEdit("department", department.id, department.name)
+                                                                }
+                                                                className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                                                            >
+                                                                <Pencil size={15} />
+                                                                Edit name
+                                                            </button>
+
+                                                            <button
+                                                                type="button"
+                                                                role="menuitem"
+                                                                onClick={() =>
+                                                                    openDelete("department", department.id, department.name)
+                                                                }
+                                                                className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                                            >
+                                                                <Trash2 size={15} />
+                                                                Delete
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                </div>
 
                                                 <button
                                                     type="button"
@@ -676,6 +827,9 @@ export default function CollegeSetupPage() {
 
                                                                         <button
                                                                             type="button"
+                                                                            onClick={() =>
+                                                                                openEdit("programme", programme.id, programme.name)
+                                                                            }
                                                                             className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-slate-800"
                                                                             aria-label="Edit programme"
                                                                         >
@@ -684,6 +838,9 @@ export default function CollegeSetupPage() {
 
                                                                         <button
                                                                             type="button"
+                                                                            onClick={() =>
+                                                                                openDelete("programme", programme.id, programme.name)
+                                                                            }
                                                                             className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
                                                                             aria-label="Delete programme"
                                                                         >
@@ -741,6 +898,100 @@ export default function CollegeSetupPage() {
             {/* ======================================= */}
             {/* ADD DEPARTMENT MODAL                    */}
             {/* ======================================= */}
+
+            {/* ======================================= */}
+            {/* EDIT MODAL                              */}
+            {/* ======================================= */}
+
+            {editTarget && (
+                <Modal
+                    title={editTarget.kind === "department" ? "Edit Department" : "Edit Programme"}
+                    description="Change the name. Everything linked to it stays in place."
+                    onClose={() => setEditTarget(null)}
+                >
+                    <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        Name
+                    </label>
+
+                    <input
+                        type="text"
+                        value={editTarget.name}
+                        onChange={(event) =>
+                            setEditTarget({ ...editTarget, name: event.target.value })
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-blue-500 dark:focus:ring-blue-950"
+                    />
+
+                    {modalError && (
+                        <p role="alert" className="mt-3 text-sm text-red-600">
+                            {modalError}
+                        </p>
+                    )}
+
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setEditTarget(null)}
+                            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            disabled={saving}
+                            onClick={handleSaveEdit}
+                            className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {saving ? "Saving..." : "Save changes"}
+                        </button>
+                    </div>
+                </Modal>
+            )}
+
+            {/* ======================================= */}
+            {/* DELETE CONFIRM MODAL                    */}
+            {/* ======================================= */}
+
+            {deleteTarget && (
+                <Modal
+                    title={deleteTarget.kind === "department" ? "Delete Department?" : "Delete Programme?"}
+                    description={`“${deleteTarget.name}” will be removed. This cannot be undone.`}
+                    onClose={() => setDeleteTarget(null)}
+                >
+                    <p className="text-sm text-slate-600 dark:text-slate-300">
+                        {deleteTarget.kind === "department"
+                            ? "A department can only be deleted once it has no programmes, courses or students."
+                            : "A programme can only be deleted once it has no courses or students."}
+                    </p>
+
+                    {modalError && (
+                        <p role="alert" className="mt-3 text-sm text-red-600">
+                            {modalError}
+                        </p>
+                    )}
+
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setDeleteTarget(null)}
+                            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            disabled={saving}
+                            onClick={handleConfirmDelete}
+                            className="flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <Trash2 size={16} />
+                            {saving ? "Deleting..." : "Delete"}
+                        </button>
+                    </div>
+                </Modal>
+            )}
 
             {showDepartmentModal && (
                 <Modal

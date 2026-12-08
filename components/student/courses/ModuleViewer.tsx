@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 
 import MarkDoneButton from "@/components/student/courses/MarkDoneButton";
 import ModuleContentBlock from "@/components/student/courses/ModuleContentBlock";
+import KnowledgeCheckSection from "@/components/student/courses/knowledge-check/KnowledgeCheckSection";
 import { useModule } from "@/components/student/courses/ModuleProvider";
 
 export default function ModuleViewer() {
@@ -144,6 +145,10 @@ export default function ModuleViewer() {
                     <ModuleContentBlock key={block.id} block={block} />
                   ))}
                 </div>
+              )}
+
+              {topic.knowledgeCheckQuestions.length > 0 && (
+                <KnowledgeCheckSection questions={topic.knowledgeCheckQuestions} />
               )}
 
               <div className="mt-6 flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">

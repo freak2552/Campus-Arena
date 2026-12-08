@@ -17,11 +17,26 @@ export type ModuleContentBlock = {
   url: string | null;
 };
 
+export type KnowledgeCheckOption = {
+  id: number;
+  text: string;
+  position: number;
+};
+
+// Questions as students see them: no isCorrect flag
+export type KnowledgeCheckQuestion = {
+  id: number;
+  question: string;
+  position: number;
+  options: KnowledgeCheckOption[];
+};
+
 export type ModuleTopic = {
   id: number;
   title: string;
   position: number;
   contentBlocks: ModuleContentBlock[];
+  knowledgeCheckQuestions: KnowledgeCheckQuestion[];
 };
 
 export type StudentModuleDetail = {

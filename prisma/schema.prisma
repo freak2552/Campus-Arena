@@ -30,6 +30,11 @@ model User {
   topicProgress StudentTopicProgress[]
   sessions Session[]
 
+  peerDoubts   PeerDoubt[]    @relation("PeerDoubtAuthor")
+  peerOffers   PeerOffer[]    @relation("PeerOfferHelper")
+  peerFeedback PeerFeedback[] @relation("PeerFeedbackHelper")
+  peerXp       PeerXpEvent[]  @relation("PeerXpUser")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -426,4 +431,114 @@ model StudentTopicProgress {
 
   @@unique([studentId, topicId])
   @@index([topicId])
+}
+
+// ================================
+// PEER-TO-PEER
+// ================================
+
+enum PeerVisibility {
+  SAME_SEMESTER
+  SENIOR_STUDENTS
+  COLLEGE_WIDE
+}
+
+enum PeerDoubtStatus {
+  OPEN
+  IN_SESSION
+  SOLVED
+  CLOSED
+}
+
+enum PeerOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum PeerLocation {
+  LIBRARY
+  CLASSROOM
+  LAB
+  OTHER
+}
+
+enum PeerXpReason {
+  HELP_GIVEN
+  DOUBT_SOLVED
+  POSITIVE_FEEDBACK
+}
+
+model PeerDoubt {
+  id          Int             @id @default(autoincrement())
+  title       String
+  description String
+  subject     String
+  visibility  PeerVisibility  @default(COLLEGE_WIDE)
+  status      PeerDoubtStatus @default(OPEN)
+
+  authorId Int
+  author   User @relation("PeerDoubtAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  offers   PeerOffer[]
+  feedback PeerFeedback?
+  xpEvents PeerXpEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([authorId])
+  @@index([status])
+}
+
+model PeerOffer {
+  id            Int             @id @default(autoincrement())
+  availableTime String
+  location      PeerLocation
+  status        PeerOfferStatus @default(PENDING)
+
+  doubtId Int
+  doubt   PeerDoubt @relation(fields: [doubtId], references: [id], onDelete: Cascade)
+
+  helperId Int
+  helper   User @relation("PeerOfferHelper", fields: [helperId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([doubtId, helperId])
+  @@index([helperId])
+}
+
+model PeerFeedback {
+  id      Int     @id @default(autoincrement())
+  rating  Int
+  comment String?
+
+  doubtId Int       @unique
+  doubt   PeerDoubt @relation(fields: [doubtId], references: [id], onDelete: Cascade)
+
+  helperId Int
+  helper   User @relation("PeerFeedbackHelper", fields: [helperId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([helperId])
+}
+
+model PeerXpEvent {
+  id     Int           @id @default(autoincrement())
+  reason PeerXpReason
+  points Int
+
+  userId Int
+  user   User @relation("PeerXpUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  doubtId Int
+  doubt   PeerDoubt @relation(fields: [doubtId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, doubtId, reason])
+  @@index([userId, createdAt])
 }
