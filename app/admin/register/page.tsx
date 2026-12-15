@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-
-const inputClass =
-  "mt-[7px] box-border w-full rounded-lg border border-[#d1d5db] p-3 text-[15px]";
-
-const linkClass = "text-[#0000ee] underline";
+import AuthLayout from "@/components/admin/auth/AuthLayout";
+import {
+  ErrorBanner,
+  Field,
+  PasswordField,
+  SubmitButton,
+} from "@/components/admin/auth/AuthFields";
 
 export default function AdminRegisterPage() {
   const [fullName, setFullName] = useState("");
@@ -21,17 +23,25 @@ export default function AdminRegisterPage() {
 
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [createdCollegeId, setCreatedCollegeId] = useState("");
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
 
     if (password !== confirmPassword) {
-      alert("Passwords do not match.");
+      setError("Passwords do not match.");
       return;
     }
 
     if (!agreeTerms) {
-      alert("Please agree to the Terms of Service and Privacy Policy.");
+      setError("Please agree to the Terms of Service and Privacy Policy.");
       return;
     }
 
@@ -40,9 +50,7 @@ export default function AdminRegisterPage() {
 
       const response = await fetch("/api/admin/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fullName,
           userId,
@@ -56,180 +64,183 @@ export default function AdminRegisterPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.message || "Registration failed.");
+        setError(data.message || "Registration failed. Please try again.");
         return;
       }
 
-      alert(
-        `Admin account created successfully!\n\nYour College ID is: ${data.college.collegeId}`
-      );
-
-      window.location.href = "/admin/login";
-    } catch (error) {
-      console.error("Admin registration error:", error);
-      alert("Unable to connect to the server.");
+      setCreatedCollegeId(data.college.collegeId);
+    } catch (err) {
+      console.error("Admin registration error:", err);
+      setError("Unable to connect to the server. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f7fb] p-[30px]">
-      <div className="w-full max-w-[650px] rounded-[20px] bg-white p-10 shadow-[0_10px_40px_rgba(0,0,0,0.08)]">
-        <div className="mb-[30px]">
-          <Link href="/auth/login" className={linkClass}>
-            ← Back to Login
-          </Link>
-
-          <h1 className="mb-[21px] mt-[25px] text-[32px] font-bold">
-            Create Admin Account
+  /* ---------- Success state ---------- */
+  if (createdCollegeId) {
+    return (
+      <AuthLayout>
+        <div className="text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-2xl text-blue-700">
+            ✓
+          </div>
+          <h1 className="mt-5 text-3xl font-bold text-slate-900">
+            Account created
           </h1>
-
-          <p className="my-4 text-[#64748b]">
-            Create your admin account and register your college on Campus
-            Arena.
+          <p className="mt-2 text-slate-500">
+            Your admin account and college are ready. Save your College ID, you
+            will need it to manage your college.
           </p>
 
-          {/* Already have an account (moved to top) */}
-          <p className="mb-0 mt-4 text-[#64748b]">
-            Already have an account?{" "}
-            <Link href="/admin/login" className={linkClass}>
-              Login here
-            </Link>
-          </p>
+          <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-5">
+            <p className="text-sm text-slate-500">Your College ID</p>
+            <p className="mt-1 select-all break-all text-2xl font-bold text-blue-700">
+              {createdCollegeId}
+            </p>
+          </div>
+
+          <Link
+            href="/admin/login"
+            className="mt-6 block w-full rounded-xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/30"
+          >
+            Continue to login
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  /* ---------- Form ---------- */
+  return (
+    <AuthLayout>
+      <Link
+        href="/auth/login"
+        className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-blue-700"
+      >
+        <span aria-hidden>←</span> Back to login options
+      </Link>
+
+      <h1 className="mt-6 text-3xl font-bold text-slate-900">
+        Create admin account
+      </h1>
+      <p className="mt-2 text-slate-500">
+        Create your admin account and register your college on Campus Arena.
+      </p>
+
+      {/* Prominent "already have an account" bar */}
+      <div className="mt-6 flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <span className="font-medium text-slate-700">
+          Already have an account?
+        </span>
+        <Link
+          href="/admin/login"
+          className="rounded-lg bg-blue-600 px-5 py-2.5 text-center text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-600/30"
+        >
+          Log in
+        </Link>
+      </div>
+
+      <form onSubmit={handleRegister} className="mt-8 space-y-5">
+        <ErrorBanner message={error} />
+
+        {/* Admin information */}
+        <h2 className="text-lg font-semibold text-slate-900">
+          Admin information
+        </h2>
+
+        <Field
+          id="fullName"
+          label="Full name"
+          value={fullName}
+          onChange={setFullName}
+          placeholder="Enter your full name"
+          autoComplete="name"
+        />
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field
+            id="userId"
+            label="Admin ID"
+            value={userId}
+            onChange={setUserId}
+            placeholder="Choose an admin ID"
+            autoComplete="username"
+          />
+          <Field
+            id="email"
+            label="Email"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="you@college.edu"
+            autoComplete="email"
+          />
         </div>
 
-        <form onSubmit={handleRegister}>
-          {/* Admin Information */}
+        {/* College information */}
+        <h2 className="border-t border-slate-100 pt-6 text-lg font-semibold text-slate-900">
+          College information
+        </h2>
 
-          <h2 className="my-5 text-2xl font-bold">Admin Information</h2>
+        <Field
+          id="collegeName"
+          label="College name"
+          value={collegeName}
+          onChange={setCollegeName}
+          placeholder="Enter your college name"
+        />
 
-          <div className="mb-[18px]">
-            <label>Full Name</label>
+        <Field
+          id="collegeCode"
+          label="College code"
+          value={collegeCode}
+          onChange={(v) => setCollegeCode(v.toUpperCase())}
+          placeholder="Example: YSM"
+          hint="A short code for your college. It is saved in capital letters."
+        />
 
-            <input
-              type="text"
-              placeholder="Enter your full name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              className={inputClass}
-            />
-          </div>
+        {/* Security */}
+        <h2 className="border-t border-slate-100 pt-6 text-lg font-semibold text-slate-900">
+          Security
+        </h2>
 
-          <div className="grid grid-cols-2 gap-[15px]">
-            <div>
-              <label>User ID</label>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <PasswordField
+            id="password"
+            label="Password"
+            value={password}
+            onChange={setPassword}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+          />
+          <PasswordField
+            id="confirmPassword"
+            label="Confirm password"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            placeholder="Re-enter password"
+            autoComplete="new-password"
+          />
+        </div>
 
-              <input
-                type="text"
-                placeholder="Choose admin ID"
-                value={userId}
-                onChange={(e) => setUserId(e.target.value)}
-                required
-                className={inputClass}
-              />
-            </div>
+        {/* Terms */}
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-slate-600">
+          <input
+            type="checkbox"
+            checked={agreeTerms}
+            onChange={(e) => setAgreeTerms(e.target.checked)}
+            className="mt-0.5 h-4 w-4 cursor-pointer accent-blue-600"
+          />
+          <span>I agree to the Terms of Service and Privacy Policy.</span>
+        </label>
 
-            <div>
-              <label>Email</label>
-
-              <input
-                type="email"
-                placeholder="Enter email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {/* College */}
-
-          <h2 className="mb-5 mt-[30px] text-2xl font-bold">
-            College Information
-          </h2>
-
-          <div className="mb-[18px]">
-            <label>College Name</label>
-
-            <input
-              type="text"
-              placeholder="Enter college name"
-              value={collegeName}
-              onChange={(e) => setCollegeName(e.target.value)}
-              required
-              className={inputClass}
-            />
-          </div>
-
-          <div className="mb-[18px]">
-            <label>College Code</label>
-
-            <input
-              type="text"
-              placeholder="Example: YSM"
-              value={collegeCode}
-              onChange={(e) => setCollegeCode(e.target.value.toUpperCase())}
-              required
-              className={inputClass}
-            />
-          </div>
-
-          {/* Password */}
-
-          <h2 className="mb-5 mt-[30px] text-2xl font-bold">Security</h2>
-
-          <div className="grid grid-cols-2 gap-[15px]">
-            <div>
-              <label>Password</label>
-
-              <input
-                type="password"
-                placeholder="Create password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label>Confirm Password</label>
-
-              <input
-                type="password"
-                placeholder="Confirm password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          {/* Terms */}
-
-          <label className="mt-[25px] flex items-center gap-2.5">
-            <input
-              type="checkbox"
-              checked={agreeTerms}
-              onChange={(e) => setAgreeTerms(e.target.checked)}
-            />
-
-            <span>I agree to the Terms of Service and Privacy Policy.</span>
-          </label>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-[25px] w-full cursor-pointer rounded-[10px] border-none bg-[#2563eb] p-3.5 text-[16px] font-semibold text-white disabled:cursor-not-allowed"
-          >
-            {loading ? "Creating Account..." : "Create Admin Account"}
-          </button>
-        </form>
-      </div>
-    </main>
+        <SubmitButton
+          loading={loading}
+          idleText="Create admin account"
+          loadingText="Creating account..."
+        />
+      </form>
+    </AuthLayout>
   );
 }
