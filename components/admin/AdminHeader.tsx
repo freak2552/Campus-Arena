@@ -1,10 +1,7 @@
 "use client";
 
 import {
-  Bell,
   Building2,
-  ChevronDown,
-  GraduationCap,
   LogOut,
   Menu,
   Moon,
@@ -17,6 +14,8 @@ import type {
 } from "react";
 
 import { useEffect, useState } from "react";
+
+import CampusArenaLogo from "@/components/brand/CampusArenaLogo";
 
 type AdminHeaderProps = {
   sidebarOpen: boolean;
@@ -176,11 +175,7 @@ export default function AdminHeader({
 
           <div className="flex shrink-0 items-center gap-2 border-r border-slate-200 pr-4 dark:border-slate-700">
 
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
-              <GraduationCap
-                size={20}
-              />
-            </div>
+            <CampusArenaLogo className="h-9 w-9" />
 
             <span className="hidden text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:block">
               Campus Arena
@@ -267,65 +262,6 @@ export default function AdminHeader({
             ) : (
               <Moon size={21} />
             )}
-          </button>
-
-
-          {/* ================================= */}
-          {/* NOTIFICATIONS                      */}
-          {/* ================================= */}
-
-          <button
-            type="button"
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Notifications"
-          >
-            <Bell size={21} />
-
-            {/* Notification indicator */}
-
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-blue-600" />
-          </button>
-
-
-          {/* Divider */}
-
-          <div className="hidden h-8 w-px bg-slate-200 dark:bg-slate-700 sm:block" />
-
-
-          {/* ================================= */}
-          {/* ADMIN PROFILE                      */}
-          {/* ================================= */}
-
-          <button
-            type="button"
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-
-            {/* Avatar */}
-
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-              {initials}
-            </div>
-
-
-            {/* Name */}
-
-            <div className="hidden max-w-[150px] text-left sm:block">
-
-              <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {adminName}
-              </p>
-
-            </div>
-
-
-            {/* Dropdown icon */}
-
-            <ChevronDown
-              size={17}
-              className="text-slate-500 dark:text-slate-400"
-            />
-
           </button>
 
 

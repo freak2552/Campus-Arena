@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Building2,
-  HelpCircle,
   LayoutDashboard,
   Settings,
   UserRound,
@@ -37,7 +36,6 @@ const mainLinks: NavItem[] = [
 
 const bottomLinks: NavItem[] = [
   { label: "Settings", href: "/admin/settings", icon: Settings, ready: false },
-  { label: "Help & Support", href: "/admin/help", icon: HelpCircle, ready: false },
 ];
 
 export default function AdminSidebar({
@@ -57,11 +55,11 @@ export default function AdminSidebar({
         <span
           key={item.href}
           aria-disabled="true"
-          className="flex h-12 cursor-not-allowed items-center gap-4 rounded-xl px-4 text-[15px] text-slate-400"
+          className="flex h-12 cursor-not-allowed items-center gap-4 rounded-xl px-4 text-[15px] text-slate-300/70"
         >
           <Icon size={21} strokeWidth={2} />
           <span className="flex-1">{item.label}</span>
-          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-200/80">
             Soon
           </span>
         </span>
@@ -76,7 +74,7 @@ export default function AdminSidebar({
         aria-current={active ? "page" : undefined}
         className={`flex h-12 items-center gap-4 rounded-xl px-4 text-[15px] transition ${
           active
-            ? "bg-[#2c61c8] font-semibold text-white shadow-sm"
+            ? "bg-white/20 font-semibold text-white shadow-sm"
             : "text-slate-100 hover:bg-white/10"
         }`}
       >
@@ -90,7 +88,7 @@ export default function AdminSidebar({
     <aside
       aria-hidden={!sidebarOpen}
       inert={!sidebarOpen}
-      className={`fixed bottom-0 left-0 top-16 z-40 w-64 bg-[#11263d] text-white shadow-xl transition-transform duration-200 ${
+      className={`fixed bottom-0 left-0 top-16 z-40 w-64 bg-[#023e8a] text-white shadow-xl transition-transform duration-200 dark:bg-[#11263d] ${
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
@@ -102,7 +100,7 @@ export default function AdminSidebar({
         </nav>
 
         {/* Separator */}
-        <div className="my-5 border-t border-slate-500/40" />
+        <div className="my-5 border-t border-white/20" />
 
         {/* Bottom navigation */}
         <nav className="space-y-1.5">
