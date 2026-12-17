@@ -21,6 +21,7 @@ import {
   MapPin,
   Medal,
   Newspaper,
+  Play,
   Star,
   TrendingUp,
   Trophy,
@@ -39,6 +40,7 @@ type StudentUser = {
   fullName: string;
   userId: string;
   role: string;
+  collegeName: string | null;
   profile: StudentProfile | null;
 };
 
@@ -61,14 +63,34 @@ type ArenaCardData = {
   description: string;
   items: CardItem[];
   cta: string;
-  cardClass: string;
-  iconClass: string;
-  itemIconClass: string;
-  buttonClass: string;
+  accent: string;
+  bar: string;
+  iconGradient: string;
+  buttonGradient: string;
+  buttonText: string;
 };
 
 // Change this if your me route lives at a different path
 const ME_ENDPOINT = "/api/student/me";
+
+// Yellow -> green -> blue, used as a thin horizontal "fusion" line
+const FUSION = "linear-gradient(90deg, transparent, #ffc72c, #34d399, #3b82f6, transparent)";
+
+// Very faint horizontal lines across the whole dark background
+const HORIZONTAL_LINES =
+  "repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 32px)";
+
+const PAGE_STYLES = `
+@keyframes ca-flow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes ca-shine{0%{transform:translateX(-150%) skewX(-20deg)}60%,100%{transform:translateX(450%) skewX(-20deg)}}
+@keyframes ca-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.ca-flow{background-size:200% 100%;animation:ca-flow 8s linear infinite}
+.ca-shine{animation:ca-shine 3.8s ease-in-out infinite}
+.ca-rise{animation:ca-rise .6s cubic-bezier(.22,1,.36,1) both}
+@media (prefers-reduced-motion:reduce){
+  .ca-flow,.ca-shine,.ca-rise{animation:none}
+}
+`;
 
 const cards: ArenaCardData[] = [
   {
@@ -76,8 +98,7 @@ const cards: ArenaCardData[] = [
     href: "/student/compete",
     icon: Trophy,
     title: "Compete",
-    description:
-      "Test your knowledge. Challenge yourself. Climb the leaderboard.",
+    description: "Test your knowledge. Challenge yourself. Climb the leaderboard.",
     items: [
       { icon: ListChecks, label: "Quizzes" },
       { icon: ClipboardCheck, label: "Exams" },
@@ -85,11 +106,11 @@ const cards: ArenaCardData[] = [
       { icon: Award, label: "Leaderboards & Badges" },
     ],
     cta: "Enter Compete",
-    cardClass:
-      "bg-[linear-gradient(145deg,rgba(255,251,236,0.95),rgba(255,248,220,0.9))] border-[#f4df9e]",
-    iconClass: "bg-[linear-gradient(145deg,#ffb615,#ff9f00)]",
-    itemIconClass: "text-[#f5a900]",
-    buttonClass: "bg-[linear-gradient(90deg,#ffd432,#ffc21d)] text-[#101010]",
+    accent: "#ffc72c",
+    bar: "linear-gradient(90deg,#ffc72c,transparent)",
+    iconGradient: "linear-gradient(145deg,#ffe066,#f59e0b)",
+    buttonGradient: "linear-gradient(90deg,#ffd432,#ffc21d)",
+    buttonText: "#101010",
   },
   {
     key: "peer",
@@ -104,11 +125,11 @@ const cards: ArenaCardData[] = [
       { icon: Heart, label: "Be a part of a supportive community" },
     ],
     cta: "Enter Peer-to-Peer",
-    cardClass:
-      "bg-[linear-gradient(145deg,rgba(239,253,247,0.98),rgba(229,250,242,0.95))] border-[#b8eddc]",
-    iconClass: "bg-[linear-gradient(145deg,#0caf72,#00a66a)]",
-    itemIconClass: "text-[#00a56b]",
-    buttonClass: "bg-[linear-gradient(90deg,#36d99b,#23cf90)] text-[#062b1d]",
+    accent: "#34d399",
+    bar: "linear-gradient(90deg,#34d399,transparent)",
+    iconGradient: "linear-gradient(145deg,#6ee7b7,#10b981)",
+    buttonGradient: "linear-gradient(90deg,#36d99b,#23cf90)",
+    buttonText: "#062b1d",
   },
   {
     key: "discover",
@@ -123,26 +144,13 @@ const cards: ArenaCardData[] = [
       { icon: Star, label: "Student achievements" },
     ],
     cta: "Enter Discover",
-    cardClass:
-      "bg-[linear-gradient(145deg,rgba(242,249,255,0.98),rgba(228,243,255,0.95))] border-[#b9dafe] sm:col-span-2 lg:col-span-1",
-    iconClass: "bg-[linear-gradient(145deg,#2f8cf4,#116fe5)]",
-    itemIconClass: "text-[#1673e5]",
-    buttonClass: "bg-[linear-gradient(90deg,#348cf1,#1874e9)] text-white",
+    accent: "#60a5fa",
+    bar: "linear-gradient(90deg,#3b82f6,transparent)",
+    iconGradient: "linear-gradient(145deg,#93c5fd,#2563eb)",
+    buttonGradient: "linear-gradient(90deg,#3b82f6,#2563eb)",
+    buttonText: "#ffffff",
   },
 ];
-
-const handwritten = "[font-family:'Comic_Sans_MS','Segoe_Print',cursive]";
-
-const pageClass = [
-  "relative min-h-screen overflow-hidden",
-  "px-4 pt-4 pb-10 sm:px-[5%]",
-  "bg-[#f9fcff] text-[#111735]",
-  "bg-[url('/images/student_main-home_bg_pc.png')] max-[700px]:bg-[url('/images/student_main-home_bg_mobile.png')]",
-  "bg-cover bg-top bg-no-repeat bg-scroll",
-  "font-[Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif]",
-].join(" ");
-
-const containerClass = "mx-auto w-full max-w-[1050px]";
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -233,24 +241,20 @@ export default function StudentHomePage() {
 
   if (loading) {
     return (
-      <main className={`${pageClass} flex items-center justify-center`}>
-        <p className="text-[15px] text-[#5a6788]">Loading...</p>
+      <main className="flex min-h-screen items-center justify-center bg-[#06101f]">
+        <p className="text-[15px] text-slate-400">Loading...</p>
       </main>
     );
   }
 
   if (error || !user) {
     return (
-      <main
-        className={`${pageClass} flex flex-col items-center justify-center gap-3`}
-      >
-        <p className="text-[15px] text-[#5a6788]">
-          {error || "Something went wrong."}
-        </p>
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#06101f]">
+        <p className="text-[15px] text-slate-400">{error || "Something went wrong."}</p>
         <button
           type="button"
           onClick={() => setReloadKey((k) => k + 1)}
-          className="rounded-[25px] border border-[#d1e1f6] bg-[#f4f8fd] px-[17px] py-2.5 text-[12px] font-bold"
+          className="rounded-full border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/10"
         >
           Try again
         </button>
@@ -269,28 +273,46 @@ export default function StudentHomePage() {
     : "Student";
 
   return (
-    <main className={pageClass}>
-      {/* HEADER */}
-      <header
-        className={`${containerClass} relative z-20 flex items-center justify-between gap-3`}
-      >
-        <div className="min-w-0">
-          <div className="text-[26px] font-extrabold leading-none tracking-[-1.5px] text-[#10152f] sm:text-[29px]">
-            Campus<span className="text-[#1164db]">Arena</span>
-          </div>
+    <main
+      className="relative min-h-screen overflow-hidden bg-[#06101f] pb-10 text-white"
+      style={{ backgroundImage: HORIZONTAL_LINES }}
+    >
+      <style>{PAGE_STYLES}</style>
 
-          <div className="mt-1.5 text-[11px] text-[#596887] sm:text-xs">
-            Learn&nbsp; • &nbsp;Compete&nbsp; • &nbsp;Connect&nbsp; • &nbsp;Grow
-          </div>
-        </div>
+      {/* Soft colour glows: yellow, green and blue */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 -top-24 h-[28rem] w-[28rem] rounded-full bg-[#ffc72c]/10 blur-3xl" />
+        <div className="absolute -right-40 top-1/3 h-[26rem] w-[26rem] rounded-full bg-[#34d399]/10 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 h-[28rem] w-[28rem] rounded-full bg-[#3b82f6]/10 blur-3xl" />
+      </div>
+
+      {/* HEADER: logo at the far left, college in the centre, profile at the far right */}
+      <header className="relative z-20 flex items-center justify-between px-5 pt-5 sm:px-10">
+        {user.collegeName && (
+          <p className="pointer-events-none absolute left-1/2 top-1/2 hidden max-w-[45%] -translate-x-1/2 -translate-y-1/2 truncate text-center text-base font-bold tracking-wide text-white/90 sm:block sm:text-lg">
+            {user.collegeName}
+          </p>
+        )}
+
+        <Link href="/student" className="flex min-w-0 items-center gap-3">
+          <img
+            src="/brand/campus-arena-logo-student.svg"
+            alt="Campus Arena logo"
+            className="h-11 w-11 shrink-0 object-contain drop-shadow-[0_0_10px_rgba(255,199,44,0.45)]"
+          />
+
+          <span className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">
+            Campus <span className="text-[#ffc72c]">Arena</span>
+          </span>
+        </Link>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-3">
           <button
             type="button"
             aria-label="Notifications"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-[#25345e] transition hover:bg-white/70"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 hover:text-white"
           >
-            <Bell size={22} />
+            <Bell size={20} />
           </button>
 
           <div ref={menuRef} className="relative">
@@ -299,47 +321,41 @@ export default function StudentHomePage() {
               onClick={() => setMenuOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              className="flex items-center gap-2 rounded-full p-1 transition hover:bg-white/70 sm:pr-2"
+              className="flex items-center gap-2 rounded-full p-1 transition hover:bg-white/10 sm:pr-3"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[linear-gradient(145deg,#222d43,#111827)] text-xs font-bold text-white shadow-[0_2px_9px_rgba(0,0,0,0.12)]">
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-[#06101f] shadow-[0_0_18px_rgba(52,211,153,0.35)]"
+                style={{ backgroundImage: "linear-gradient(145deg,#ffc72c,#34d399 55%,#3b82f6)" }}
+              >
                 {getInitials(user.fullName)}
               </span>
 
               <span className="hidden min-w-0 flex-col text-left sm:flex">
-                <strong className="max-w-[220px] truncate text-sm">
-                  {user.fullName || "Student"}
-                </strong>
-                <small className="max-w-[220px] truncate text-xs text-[#687695]">
-                  {profileLine}
-                </small>
+                <strong className="max-w-[200px] truncate text-sm">{user.fullName || "Student"}</strong>
+                <small className="max-w-[200px] truncate text-xs text-slate-400">{profileLine}</small>
               </span>
 
               <ChevronDown
                 size={18}
-                className={`text-[#25345e] transition-transform ${
-                  menuOpen ? "rotate-180" : ""
-                }`}
+                className={`text-slate-300 transition-transform ${menuOpen ? "rotate-180" : ""}`}
               />
             </button>
 
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-[#dce7f4] bg-white shadow-lg"
+                className="absolute right-0 top-full z-30 mt-2 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#0c1a2e] shadow-2xl"
               >
-                {/* Name + class, always visible here (also on phones) */}
-                <div className="border-b border-[#eef2f8] px-4 py-3 sm:hidden">
-                  <p className="truncate text-sm font-semibold">
-                    {user.fullName || "Student"}
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#687695]">{profileLine}</p>
+                <div className="border-b border-white/10 px-4 py-3 sm:hidden">
+                  <p className="truncate text-sm font-semibold">{user.fullName || "Student"}</p>
+                  <p className="mt-0.5 text-xs text-slate-400">{profileLine}</p>
                 </div>
 
                 <button
                   type="button"
                   role="menuitem"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2 px-4 py-3 text-sm font-medium text-[#25345e] transition hover:bg-[#f4f8fd]"
+                  className="flex w-full items-center gap-2 px-4 py-3 text-sm font-medium text-slate-200 transition hover:bg-white/5"
                 >
                   <LogOut size={16} />
                   Log out
@@ -351,150 +367,152 @@ export default function StudentHomePage() {
       </header>
 
       {/* HERO */}
-      <section
-        className={`${containerClass} relative z-10 mb-6 mt-6 text-center sm:mt-8`}
-      >
-        <p className="mb-2 text-base text-[#344267]">
-          Good {timeOfDay}, {firstName}! 👋
-        </p>
+      <section className="relative z-10 mx-auto mt-8 w-full max-w-[1100px] px-5 text-center sm:mt-10 sm:px-6">
+        <p className="ca-rise text-lg font-semibold text-slate-200 sm:text-2xl">Good {timeOfDay}, {firstName}! </p>
 
-        <h1 className="text-[28px] font-extrabold leading-[1.15] tracking-[-1px] sm:text-[36px] sm:tracking-[-1.4px]">
+        <h1 className="ca-rise mt-2 text-[28px] font-extrabold leading-[1.15] tracking-tight sm:text-[38px]">
           What do you want to do today?
         </h1>
 
-        <p className="mt-2 text-[15px] text-[#5a6788]">
-          Choose a path and make progress.
-        </p>
+        <div className="mx-auto mt-4 h-px w-48" style={{ backgroundImage: FUSION }} />
 
-        <div
-          className={`absolute right-0 top-0 hidden -rotate-[5deg] text-center text-[15px] leading-[1.4] text-[#25345e] lg:block ${handwritten}`}
-        >
-          Same Campus
-          <br />
-          Bigger Possibilities
-          <div className="mx-auto mt-1.5 h-[3px] w-[65px] -rotate-[4deg] bg-[#f4b900]" />
-        </div>
+        <p className="mt-3 text-[15px] text-slate-400">Choose a path and make progress.</p>
       </section>
 
-      {/* MY LEARNING (first) */}
-      <Link
-        href="/student/courses"
-        className={`${containerClass} relative z-10 mb-5 flex flex-col gap-4 rounded-2xl border border-[#dce7f4] bg-[rgba(255,255,255,0.9)] p-4 text-[#101735] shadow-[0_5px_20px_rgba(40,75,120,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(40,75,120,0.1)] sm:flex-row sm:items-center`}
-      >
-        <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#cbdff7] bg-[#eaf3ff] text-[#17355e]">
-            <BookOpen size={24} />
-          </span>
+      <div className="relative z-10 mx-auto mt-8 flex w-full max-w-[1100px] flex-col gap-6 px-5 sm:px-6">
+        {/* MY COURSES: featured banner with an animated gradient border */}
+        <Link
+          href="/student/courses"
+          className="ca-rise group relative block overflow-hidden rounded-3xl p-[1.5px] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_60px_-15px_rgba(52,211,153,0.35)]"
+        >
+          <span
+            aria-hidden
+            className="ca-flow absolute inset-0"
+            style={{
+              backgroundImage: "linear-gradient(90deg,#ffc72c,#34d399,#3b82f6,#ffc72c)",
+            }}
+          />
 
-          <div className="min-w-0">
-            <h3 className="text-[17px] font-bold">My Learning</h3>
+          <div className="relative flex h-full flex-col gap-5 overflow-hidden rounded-[22px] bg-[#0b1626] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <span
+              aria-hidden
+              className="ca-shine pointer-events-none absolute inset-y-0 left-0 w-1/4"
+              style={{
+                backgroundImage:
+                  "linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent)",
+              }}
+            />
 
-            <p className="mt-0.5 text-[13px] text-[#566584]">
-              Access your courses, notes, assignments and track your progress.
-            </p>
-          </div>
-        </div>
-
-        <span className="flex items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[#d1e1f6] bg-[#f4f8fd] px-[17px] py-2.5 text-xs font-bold sm:ml-auto">
-          View My Courses
-          <ArrowRight size={16} />
-        </span>
-      </Link>
-
-      {/* CARDS */}
-      <section
-        className={`${containerClass} relative z-10 grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3`}
-      >
-        {cards.map((card) => {
-          const Icon = card.icon;
-
-          return (
-            <Link
-              key={card.key}
-              href={card.href}
-              className={`flex flex-col rounded-2xl border p-5 text-[#101735] transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_35px_rgba(35,65,110,0.1)] sm:p-6 ${card.cardClass}`}
-            >
+            <div className="flex items-center gap-4 sm:gap-5">
               <span
-                className={`mb-3 flex h-14 w-14 items-center justify-center rounded-2xl text-white ${card.iconClass}`}
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-[#06101f] shadow-[0_10px_30px_-8px_rgba(255,199,44,0.6)]"
+                style={{
+                  backgroundImage: "linear-gradient(145deg,#ffc72c,#34d399 60%,#3b82f6)",
+                }}
               >
-                <Icon size={28} />
+                <BookOpen size={30} />
               </span>
 
-              <h2 className="text-2xl font-bold leading-[1.1] tracking-[-0.8px]">
-                {card.title}
-              </h2>
+              <div className="min-w-0">
+                <h3 className="text-2xl font-extrabold tracking-tight sm:text-3xl">My Courses</h3>
 
-              <p className="mt-1 text-sm leading-[1.4] text-[#48587d]">
-                {card.description}
-              </p>
-
-              <div className="my-4 h-px bg-[rgba(47,66,98,0.14)]" />
-
-              <ul className="flex flex-col gap-2.5">
-                {card.items.map((item) => {
-                  const ItemIcon = item.icon;
-
-                  return (
-                    <li
-                      key={item.label}
-                      className="flex items-center gap-3 text-[13px] text-[#243253]"
-                    >
-                      <ItemIcon
-                        size={18}
-                        className={`shrink-0 ${card.itemIconClass}`}
-                      />
-                      {item.label}
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="mt-auto pt-6">
-                <span
-                  className={`flex h-11 items-center justify-center gap-3 rounded-full text-sm font-bold ${card.buttonClass}`}
-                >
-                  {card.cta}
-                  <ArrowRight size={18} />
-                </span>
+                <p className="mt-1 text-sm text-slate-400">
+                  Access your courses, notes, assignments and track your progress.
+                </p>
               </div>
-            </Link>
-          );
-        })}
-      </section>
+            </div>
 
-      {/* BOTTOM */}
-      <div
-        className={`${containerClass} relative z-10 mt-10 flex flex-col items-center gap-6 lg:min-h-[75px]`}
-      >
-        <div
-          className={`-rotate-3 text-center text-[15px] leading-[1.4] text-[#25345e] lg:absolute lg:bottom-0 lg:left-0 lg:text-left ${handwritten}`}
-        >
-          “A better you
-          <br />
-          builds a brighter tomorrow.”
-          <div className="mt-1.5 h-[3px] w-[65px] -rotate-[7deg] bg-[#f4b900] max-lg:mx-auto" />
-        </div>
-
-        <div className="hidden items-center justify-center gap-6 pt-2 text-xs text-[#506083] sm:flex">
-          <div className="flex items-center gap-2.5">
-            <Users size={22} className="text-[#101735]" />
-            For Students
+            <span className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-white px-6 py-3 text-sm font-extrabold text-[#06101f] shadow-[0_10px_30px_-8px_rgba(255,255,255,0.35)] sm:self-auto">
+              <Play size={16} fill="currentColor" />
+              Continue learning
+              <ArrowRight size={18} className="transition group-hover:translate-x-1" />
+            </span>
           </div>
+        </Link>
 
-          <span className="h-7 w-px bg-[#aebbd0]" />
+        {/* PATH CARDS */}
+        <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {cards.map((card) => {
+            const Icon = card.icon;
 
-          <div className="flex items-center gap-2.5">
-            <GraduationCap size={22} className="text-[#101735]" />
-            By Our College
+            return (
+              <Link
+                key={card.key}
+                href={card.href}
+                className="ca-rise group relative flex flex-col overflow-hidden rounded-2xl border bg-white/[0.035] p-5 backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:bg-white/[0.06] hover:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] sm:p-6"
+                style={{ borderColor: `${card.accent}33` }}
+              >
+                <span aria-hidden className="absolute inset-x-0 top-0 h-[2px]" style={{ backgroundImage: card.bar }} />
+
+                <span
+                  className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#06101f] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.5)] transition group-hover:scale-105"
+                  style={{ backgroundImage: card.iconGradient }}
+                >
+                  <Icon size={28} />
+                </span>
+
+                <h2 className="text-2xl font-bold leading-[1.1] tracking-tight">{card.title}</h2>
+
+                <p className="mt-1 text-sm leading-[1.4] text-slate-400">{card.description}</p>
+
+                <div className="my-4 h-px" style={{ backgroundImage: FUSION }} />
+
+                <ul className="flex flex-col gap-2.5">
+                  {card.items.map((item) => {
+                    const ItemIcon = item.icon;
+
+                    return (
+                      <li key={item.label} className="flex items-center gap-3 text-[13px] text-slate-300">
+                        <ItemIcon size={18} className="shrink-0" style={{ color: card.accent }} />
+                        {item.label}
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <div className="mt-auto pt-6">
+                  <span
+                    className="flex h-11 items-center justify-center gap-3 rounded-full text-sm font-bold shadow-[0_8px_20px_-8px_rgba(0,0,0,0.5)]"
+                    style={{ backgroundImage: card.buttonGradient, color: card.buttonText }}
+                  >
+                    {card.cta}
+                    <ArrowRight size={18} />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </section>
+
+        {/* FOOTER */}
+        <footer className="mt-6 flex flex-col items-center gap-5">
+          <div className="h-px w-full max-w-md" style={{ backgroundImage: FUSION }} />
+
+          <p className="text-center text-[15px] italic text-slate-300">
+            “A better you builds a brighter tomorrow.”
+          </p>
+
+          <div className="hidden items-center justify-center gap-6 text-xs text-slate-400 sm:flex">
+            <div className="flex items-center gap-2.5">
+              <Users size={20} className="text-[#ffc72c]" />
+              For Students
+            </div>
+
+            <span className="h-6 w-px bg-white/15" />
+
+            <div className="flex items-center gap-2.5">
+              <GraduationCap size={20} className="text-[#34d399]" />
+              By Our College
+            </div>
+
+            <span className="h-6 w-px bg-white/15" />
+
+            <div className="flex items-center gap-2.5">
+              <TrendingUp size={20} className="text-[#60a5fa]" />
+              For A Brighter Future
+            </div>
           </div>
-
-          <span className="h-7 w-px bg-[#aebbd0]" />
-
-          <div className="flex items-center gap-2.5">
-            <TrendingUp size={22} className="text-[#101735]" />
-            For A Brighter Future
-          </div>
-        </div>
+        </footer>
       </div>
     </main>
   );

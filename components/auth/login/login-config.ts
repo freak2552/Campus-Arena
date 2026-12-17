@@ -118,7 +118,7 @@ export const LOGIN_STYLES = `
 @keyframes ca2-burst{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
 .ca2-orb-a{animation:ca2-orb-a 12s ease-in-out infinite}
 .ca2-orb-b{animation:ca2-orb-b 14s ease-in-out infinite}
-.ca2-logo{animation:ca2-logo-in .9s cubic-bezier(.22,1,.36,1) both}
+.ca2-logo{animation:ca2-rise .6s ease-out both}
 .ca2-halo{animation:ca2-halo 3s ease-in-out infinite}
 .ca2-mark{filter:drop-shadow(0 0 14px var(--ca-glow));transition:transform .3s ease}
 .ca2-mark-hit{animation:ca2-wiggle .6s ease}

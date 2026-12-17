@@ -1,5 +1,5 @@
 // Sends the logged-in student's basic info to the student pages:
-// fullName, userId, role and academic profile (department, programme, semester).
+// fullName, userId, role, college name and academic profile (department, programme, semester).
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -29,14 +29,20 @@ export async function GET() {
       );
     }
 
-    const academicProfile = await prisma.studentAcademicProfile.findUnique({
-      where: { userId: user.id },
-      select: {
-        department: { select: { name: true } },
-        programme: { select: { name: true } },
-        semester: { select: { number: true } },
-      },
-    });
+    const [academicProfile, account] = await Promise.all([
+      prisma.studentAcademicProfile.findUnique({
+        where: { userId: user.id },
+        select: {
+          department: { select: { name: true } },
+          programme: { select: { name: true } },
+          semester: { select: { number: true } },
+        },
+      }),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: { college: { select: { name: true } } },
+      }),
+    ]);
 
     return NextResponse.json({
       success: true,
@@ -44,6 +50,7 @@ export async function GET() {
         fullName: user.fullName,
         userId: user.userId,
         role: user.role,
+        collegeName: account?.college?.name ?? null,
         profile: academicProfile
           ? {
               departmentName: academicProfile.department.name,
